@@ -159,6 +159,19 @@ Neo4j에 아직 없는 신규 페이지까지 발견해야 하는 경우에는 �
   --replace-pages
 ```
 
+매일 신규/변경 페이지를 확인해서 Neo4j에 반영하려면 아래 쉘 스크립트만 실행하면 됩니다.
+
+```bash
+scripts/update_graph_from_notion.sh
+```
+
+기본값은 최대 500개 페이지를 확인하고, export 결과를 `exports/daily/full_discovery_YYYYmmdd_HHMMSS.json`에 저장합니다. 필요하면 환경변수로 조정할 수 있습니다.
+
+```bash
+MAX_PAGES=1000 scripts/update_graph_from_notion.sh
+OUTPUT_FILE=exports/today_discovery.json scripts/update_graph_from_notion.sh
+```
+
 이미 새 export JSON을 만들어둔 상태에서 Neo4j 반영만 줄이고 싶다면:
 
 ```bash

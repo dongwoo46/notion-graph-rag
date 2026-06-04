@@ -102,6 +102,8 @@ class GraphStore:
         replace_pages: bool = False,
     ) -> None:
         self.upsert_sync_root(export.meta.root_page_id, exported_at=export.meta.exported_at)
+        if not export.pages:
+            return
         embeddings = build_embeddings(self.settings) if embed else None
         with self.driver.session(database=self.settings.neo4j_database) as session:
             for page in export.pages:
