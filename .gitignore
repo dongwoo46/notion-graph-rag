@@ -7,3 +7,7 @@ __pycache__/
 exports/
 TREE.md
 test-harness/
+.claude/
+.claude-devkit/
+devkit/
+result-assets/
