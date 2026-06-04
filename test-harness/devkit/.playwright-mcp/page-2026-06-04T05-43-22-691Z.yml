@@ -1,0 +1,36 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - strong [ref=e3]: 회의실 예약
+    - navigation [ref=e4]:
+      - link "회의실" [ref=e5] [cursor=pointer]:
+        - /url: /rooms
+      - link "예약" [ref=e6] [cursor=pointer]:
+        - /url: /bookings
+  - main [ref=e7]:
+    - generic [ref=e8]:
+      - generic [ref=e9]:
+        - heading "예약하기" [level=1] [ref=e10]
+        - generic [ref=e11]:
+          - generic [ref=e12]:
+            - text: 회의실
+            - combobox "회의실" [ref=e13]:
+              - option "대회의실 (12명)" [selected]
+              - option "소회의실 A (4명)"
+              - option "포커스룸 (2명)"
+          - generic [ref=e14]:
+            - text: 제목
+            - textbox "제목" [ref=e15]
+          - generic [ref=e16]:
+            - text: 시작
+            - textbox "시작" [ref=e17]
+          - generic [ref=e18]:
+            - text: 종료
+            - textbox "종료" [ref=e19]
+          - generic [ref=e20]:
+            - text: 예약자
+            - textbox "예약자" [ref=e21]
+          - button "예약하기" [ref=e22]
+      - generic [ref=e23]:
+        - heading "예약 목록" [level=2] [ref=e24]
+        - paragraph [ref=e25]: 예약이 없습니다.
+  - alert [ref=e26]

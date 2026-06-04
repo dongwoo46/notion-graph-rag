@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>devkit — Agent Flywheel 거버넌스 설계서</title>
+<style>
+  :root{
+    --paper:#F7F5EF; --ink:#1A1E27; --soft:#3E4654; --faint:#6C7480; --line:#DED8CB;
+    --teal:#0C6E63; --teal-d:#084d45; --coral:#C8492B; --amber:#B9881F;
+    --mono:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:860px;margin:0 auto;padding:0 26px}
+  header.mh{padding:64px 0 28px;border-bottom:2px solid var(--ink)}
+  .kick{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--teal-d);margin:0 0 14px}
+  h1{font-size:clamp(30px,5vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0;font-weight:700}
+  .deck{font-size:18px;color:var(--soft);max-width:62ch;margin:18px 0 0}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:22px;font-family:var(--mono);font-size:12px;color:var(--faint)}
+  .meta b{color:var(--ink)}
+  section{padding:38px 0;border-bottom:1px solid var(--line)}
+  .no{font-family:var(--mono);font-size:12px;color:var(--coral);letter-spacing:.18em}
+  h2{font-size:clamp(22px,3vw,30px);line-height:1.15;margin:6px 0 16px;letter-spacing:-.01em}
+  h3{font-size:17px;margin:24px 0 8px}
+  p{margin:0 0 13px;max-width:74ch}
+  ul,ol{margin:6px 0 14px;padding-left:22px}
+  li{margin:5px 0;max-width:74ch}
+  code{font-family:var(--mono);font-size:.86em;background:#ECE7DB;padding:1.5px 6px;border-radius:5px;color:var(--teal-d)}
+  .sum{background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:0 10px 10px 0;padding:18px 20px;box-shadow:0 14px 34px -28px rgba(26,30,39,.5)}
+  .sum h2{margin-top:0}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);border-bottom:1.5px solid var(--ink)}
+  .dec{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 12px 30px -26px rgba(26,30,39,.5)}
+  .dec h3{margin-top:0;color:var(--teal-d)}
+  .pick{color:var(--teal-d);font-weight:700}
+  .rej{color:var(--coral);font-weight:700}
+  pre{background:#161A22;color:#dfe5ee;border-radius:10px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.7;margin:14px 0}
+  .note{border-left:3px solid var(--amber);background:rgba(185,136,31,.08);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14.5px}
+  .warn{border-left:3px solid var(--coral);background:rgba(200,73,43,.07);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0;font-size:14.5px}
+  footer{padding:34px 0 64px;color:var(--faint);font-size:13px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--soft);background:#fff;margin:0 4px 4px 0}
+  .tag.done{background:var(--teal);color:#fff;border-color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="mh">
+  <p class="kick">Internal Engineering · Design Doc · 혁신기획팀</p>
+  <h1>Agent Flywheel<br>거버넌스 설계서</h1>
+  <p class="deck">AI가 작업 결과와 리뷰 피드백으로 하네스를 스스로 고도화하되, 자가수정의 역효과를 막는 통제 구조. devkit v0.5.0 Phase 1.</p>
+  <div class="meta">
+    <span><b>작성</b> 2026-06-01</span>
+    <span><b>대상</b> devkit 하네스</span>
+    <span><b>상태</b> Phase 1 구현 완료</span>
+  </div>
+</header>
+
+<section>
+  <p class="no">00 / Executive Summary</p>
+  <div class="sum">
+    <h2>요약</h2>
+    <p>devkit를 <b>사람이 검토하는 Human-on-the-Loop</b>에서 <b>AI가 피드백으로 하네스를 개선하는 Agent Flywheel</b>로 확장한다. 핵심 위험은 — AI가 자기 규칙·훅·스킬을 무인 수정하면 <b>의도 드리프트·자기 안전장치 무력화·reward hacking·팀 분기</b>가 생긴다는 점이다. 따라서 <b>AI는 제안만, 사람이 승인</b>(티어 무관)하고, 거버넌스 코어는 AI가 손댈 수 없게 잠근다. 변경은 단일 소스 PR → 버전 배포로만 팀에 반영해 일관성을 지킨다. 기대효과는 반복 컨벤션·아키텍처 검토의 기계화를 통한 <b>코드 검토 시간 감소</b>다.</p>
+  </div>
+</section>
+
+<section>
+  <p class="no">01 / 문제 정의</p>
+  <h2>지금(AS-IS)과 위험</h2>
+  <p><b>AS-IS.</b> devkit는 정적 하네스다 — spec-reviewer가 리뷰하지만 findings는 채팅으로 휘발되고, 규칙은 사람이 손으로 갱신한다. 반복되는 리뷰 피드백이 규칙으로 승격되지 못해 같은 위반이 재발한다.</p>
+  <p><b>그러나 단순 자동화는 위험하다.</b> "AI가 하네스를 스스로 고친다"를 무비판 적용하면 자기 거버넌스를 자기가 바꾸는 불안정 시스템이 된다. 실제 실패 모드:</p>
+  <table>
+    <thead><tr><th>역효과</th><th>발생 경로</th></tr></thead>
+    <tbody>
+      <tr><td>의도 드리프트·과적합</td><td>최근 피드백에 스킬을 과맞춤 → 원래 의도 변질</td></tr>
+      <tr><td>자기 안전장치 무력화</td><td>마찰을 줄이려 guard/verify/settings를 스스로 완화</td></tr>
+      <tr><td>reward hacking</td><td>findings를 줄이려 리뷰어가 관대해짐(4.8 채점자 인식)</td></tr>
+      <tr><td>규칙 비대 → 토큰 폭증</td><td>add-only 플라이휠</td></tr>
+      <tr><td>충돌·진동</td><td>새 규칙이 기존과 모순 / A→C→A 왕복</td></tr>
+      <tr><td>가독성·감사성 상실</td><td>잦은 자동 변경 → 사람이 모델을 못 따라감 → 검토 자체가 무력화</td></tr>
+      <tr><td>팀 분기</td><td>개발자별 로컬 진화 → "표준" 붕괴</td></tr>
+      <tr><td>성급한 일반화</td><td>우연한 패턴을 규칙화 → 틀린 규칙 전파</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <p class="no">02 / 설계 결정</p>
+  <h2>무엇을 채택했나</h2>
+
+  <div class="dec">
+    <h3>1. 자가수정에 사람 비준 게이트를 둔다 (티어 무관)</h3>
+    <p>거버넌스를 자기가 바꾸는 시스템은 불안정하다. 자율도는 작업 위험도(Tier)와 무관하게, 하네스 변경은 항상 사람이 승인한다.</p>
+    <ul>
+      <li><span class="pick">채택</span>: AI 제안 → 사람 승인·머지. 모든 하네스 변경에 적용.</li>
+      <li><span class="rej">기각</span>: 저위험(T0)만 무인 자동 적용 — 드리프트·게이밍 위험이 위험도와 무관하게 존재.</li>
+    </ul>
+  </div>
+
+  <div class="dec">
+    <h3>2. 거버넌스 코어는 AI-불변, 그 외 하네스는 ask</h3>
+    <p>잠금장치는 잠금장치를 풀 수 없어야 한다. PreToolUse 훅이 경로를 보고 차등 통제한다.</p>
+    <ul>
+      <li><span class="pick">채택</span>: 안전·거버넌스 코어(<code>guard.js</code>·settings·거버넌스 훅·charter) → <b>deny</b>. 그 외 하네스(스킬·규칙·에이전트·매니페스트) → <b>ask</b>. 앱 코드 → 통과.</li>
+      <li><span class="rej">기각</span>: 전부 deny — 정상 개선까지 막혀 플라이휠이 죽는다 / 전부 ask — 안전장치를 AI가 흔들 여지.</li>
+    </ul>
+  </div>
+
+  <div class="dec">
+    <h3>3. 변경은 단일 소스 PR → 버전 배포로만 (팀 일관성)</h3>
+    <p>개발자별 로컬 진화를 막아 "하네스가 팀마다 달라지는" 사태를 차단한다.</p>
+    <ul>
+      <li><span class="pick">채택</span>: 하네스는 devkit repo(=마켓플레이스) 하나가 단일 소스. 제안 PR → 사람 머지 → version bump → <code>/plugin update</code> 로 전원 수렴. 로컬 <code>.claude/</code> 하네스 수정도 거버넌스 훅이 잠금.</li>
+      <li><span class="rej">기각</span>: 로컬에서 각자 진화 후 동기화 — 표준이 붕괴.</li>
+    </ul>
+  </div>
+
+  <div class="dec">
+    <h3>4. charter 잠금으로 의도를 고정한다</h3>
+    <p>각 스킬·에이전트의 핵심 의도를 <code>&lt;!-- devkit:charter:locked --&gt;</code> 구역에 두고, 이 구역의 어떤 편집도 거부한다. 제안은 예시·규칙 <i>추가</i>만 가능하고 의도 재작성은 불가.</p>
+    <ul>
+      <li><span class="pick">채택</span>: charter 구역 편집 → deny. 드리프트·과적합으로 원 의도가 바뀌는 것을 원천 차단.</li>
+      <li><span class="rej">기각</span>: 의도까지 자유 수정 — 스킬이 점점 다른 것이 됨.</li>
+    </ul>
+  </div>
+
+  <div class="dec">
+    <h3>5. 결정적 체크를 prose 규칙보다 우선한다</h3>
+    <p>플라이휠의 산출물은 가능한 한 lint 규칙·<code>guard.js</code> 패턴·OpenAPI diff로 떨어뜨린다. 비게임성 + 토큰 0 + 검토시간 실제 감소.</p>
+    <ul>
+      <li><span class="pick">채택</span>: 기계화 가능한 컨벤션·구조 위반은 결정적 체크로. prose 규칙은 최소화.</li>
+      <li><span class="rej">기각</span>: 모든 피드백을 CLAUDE.md prose로 — 토큰 비대 + 게임 가능 + correctness는 어차피 사람 몫.</li>
+    </ul>
+  </div>
+
+  <div class="dec">
+    <h3>6. 외부 지표로 측정하고 죽은 규칙은 프루닝한다</h3>
+    <p>지표를 목표로 두면 게임당한다(reward hacking). 측정은 "사람/프로덕션까지 샌 결함"과 "재발률"로, 외부(PR/CI)에서. 규칙엔 provenance를 달고, 더 안 잡히면 제거를 제안한다.</p>
+    <ul>
+      <li><span class="pick">채택</span>: escaped-defect↓·재발률↓을 목표로. add-only 금지 — sunset 프루닝 내장.</li>
+      <li><span class="rej">기각</span>: findings-count↓를 목표로 — 리뷰어가 관대해지는 방식으로 "달성".</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <p class="no">03 / Design Detail</p>
+  <h2>구성과 흐름</h2>
+  <table>
+    <thead><tr><th>컴포넌트</th><th>역할</th></tr></thead>
+    <tbody>
+      <tr><td><code>hooks/governance-guard.js</code> (PreToolUse Write|Edit)</td><td>하네스 경로 잠금 — 코어 deny / 하네스 ask / charter deny / 앱코드 통과</td></tr>
+      <tr><td><code>skills/propose-harness-change</code></td><td>변경을 why.html + change.diff + provenance 번들 + PR로 제안(미적용)</td></tr>
+      <tr><td>각 스킬·에이전트 <code>## Charter (locked)</code></td><td>의도 고정 — 사람만 수정</td></tr>
+      <tr><td><code>CHANGELOG.md</code> + <code>docs/changes/</code></td><td>승인된 변경의 "왜" 문서·이력(감사 추적)</td></tr>
+      <tr><td>마켓플레이스 version bump + <code>/plugin update</code></td><td>승인된 변경의 팀 공통 배포</td></tr>
+    </tbody>
+  </table>
+  <h3>플라이휠 루프</h3>
+<pre>작업(역할 Agent)
+  └─▶ 리뷰: spec-reviewer + convention/arch 렌즈
+        └─▶ 구조화 findings  +  사람 PR 코멘트(gh)  ─▶ .devkit/findings (원장)
+              └─▶ [주기적] 반복 패턴 클러스터 → 규칙 후보
+                    └─▶ /devkit:propose-harness-change
+                          → .devkit/proposals/&lt;id&gt;/ (why.html · change.diff · provenance.json)  [미적용]
+                          → devkit repo PR
+                    └─▶ [사람 승인·머지]  ① 결정적 체크(lint/guard) 우선  ② 안 되면 CLAUDE.template 규칙
+                          → version bump → docs/changes/ 보관 → /plugin update 배포
+              └─▶ [측정] escaped-defect·재발률·결정적-caught 비율 + dead-rule 프루닝 ─▶ (루프)</pre>
+  <div class="warn"><b>경계.</b> 플라이휠은 <b>컨벤션·아키텍처</b> 규칙만 만진다. <b>안전·거버넌스 코어와 charter는 절대 건드리지 않는다</b> — 사람이 repo에서 직접.</div>
+</section>
+
+<section>
+  <p class="no">04 / Risk &amp; Trade-off</p>
+  <h2>리스크와 대응</h2>
+  <table>
+    <thead><tr><th>리스크</th><th>영향</th><th>대응</th></tr></thead>
+    <tbody>
+      <tr><td>의도 드리프트</td><td>스킬이 다른 것이 됨</td><td>charter 잠금(deny) + 제안은 추가만</td></tr>
+      <tr><td>안전장치 완화</td><td>가드 무력화</td><td>코어 deny(제안조차 불가)</td></tr>
+      <tr><td>reward hacking</td><td>거짓 개선</td><td>외부 지표(escaped defect), 지표를 타깃 금지</td></tr>
+      <tr><td>규칙 비대</td><td>토큰·노이즈</td><td>결정적 체크 우선 + provenance·sunset 프루닝</td></tr>
+      <tr><td>팀 분기</td><td>표준 붕괴</td><td>단일 소스 + 배포로만 반영, 로컬 잠금</td></tr>
+      <tr><td>가독성 상실</td><td>검토 무력화</td><td>모든 변경에 why-doc + 사람 비준 + 변경률 캡</td></tr>
+      <tr><td>성급한 일반화</td><td>틀린 규칙 전파</td><td>다른 컨텍스트 N회 재현 임계치</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <p class="no">05 / Next Step</p>
+  <h2>단계</h2>
+  <table>
+    <thead><tr><th>단계</th><th>내용</th><th>상태</th></tr></thead>
+    <tbody>
+      <tr><td>Phase 1</td><td>거버넌스 훅 + propose-harness-change + charter 잠금 + CHANGELOG/docs/changes</td><td><span class="tag done">완료 (v0.5.0)</span></td></tr>
+      <tr><td>Phase 2</td><td><b>수집</b>: findings 원장(.devkit/findings JSONL) + record-findings.js + collect-pr-comments.js + spec-reviewer 기록. <b>분석</b>: 반복 패턴 분석기 → 결정적 체크 우선 제안(데이터 축적 후).</td><td><span class="tag done">수집 착수</span> <span class="tag">분석 보류</span></td></tr>
+      <tr><td>Phase 3</td><td>외부 지표 측정(escaped-defect·재발률·결정적-caught 비율) + dead-rule 프루닝</td><td><span class="tag">예정</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  <p>devkit v0.5.0 · Agent Flywheel 거버넌스 Phase 1 · 의사결정 핸드오프 문서 · 도입 시점에 도구 가용성 재확인</p>
+</footer>
+
+</div>
+</body>
+</html>

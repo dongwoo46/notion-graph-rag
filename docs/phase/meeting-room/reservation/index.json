@@ -1,0 +1,25 @@
+{
+  "phase": "reservation",
+  "project": "meeting-room",
+  "status": "in_progress",
+  "current_step": 6,
+  "total_steps": 6,
+  "branch": "devkit",
+  "target_path": "test-harness/mine",
+  "parallel_groups": [],
+  "steps": [
+    { "id": 1, "agent": "service-planner", "name": "Feature spec, FastAPI contract, data model, step files", "file": "step-1.md", "status": "completed", "retry_count": 0, "result": "spec.md + step-2..6.md 작성, 사용자 결정 4건 반영" },
+    { "id": 2, "agent": "backend-dev", "name": "도메인 모델 + 충돌 로직 + 주입형 Store (TDD)", "file": "step-2.md", "status": "completed", "retry_count": 0, "result": "프레임워크-free 도메인 계층 구현(models.py/conflict.py/store.py) + 단위 테스트 21건 통과. FastAPI import 0, RACE 주석 명시, now 주입형 validate_time_range.",
+      "substeps": [ { "id": 1, "name": "Pydantic 모델 + 충돌 판정(unit) + 주입형 now", "status": "completed" }, { "id": 2, "name": "Store(dict+카운터, seed 3 rooms)", "status": "completed" } ] },
+    { "id": 3, "agent": "backend-dev", "name": "FastAPI 라우터 + main.py 배선 + 계약/상태코드 테스트", "file": "step-3.md", "status": "completed", "retry_count": 0, "result": "rooms/bookings APIRouter + dependencies(get_store/get_now 주입) + main.py 배선. 계약 테스트 21건(test_api.py) 통과, 전체 42/42. 상태코드 200/201/204/404/409/422 전부 커버, error precedence(422→404→409)·맞닿음(prev.end==next.start)→201 검증. 라우터는 도메인 호출만(중복 0), 역의존 없음. FastAPI 계약 동결 → step4 시작 가능.",
+      "substeps": [ { "id": 1, "name": "rooms/bookings APIRouter + main.py", "status": "completed" }, { "id": 2, "name": "상태코드 계약 테스트(200/201/204/404/409/422)", "status": "completed" } ] },
+    { "id": 4, "agent": "frontend-dev", "name": "TS 타입 미러 + /rooms SSR + typed server client", "file": "step-4.md", "status": "completed", "retry_count": 0, "result": "Next.js App Router 스캐폴드(최소 의존성 next/react/typescript) + lib/types.ts(Room/Booking/BookingCreate 계약 1:1) + lib/api.ts(서버전용 getRooms/getRoom, /rooms·/rooms/{id} 3-way 정합, rooms revalidate 30s, 404→null) + app/rooms/page.tsx(서버 컴포넌트 SSR, use client 없음) + layout. typecheck(tsc --noEmit) 0 errors.",
+      "substeps": [ { "id": 1, "name": "lib/types.ts + server fetch client", "status": "completed" }, { "id": 2, "name": "/rooms SSR 화면", "status": "completed" } ] },
+    { "id": 5, "agent": "frontend-dev", "name": "/bookings SSR + 생성 폼 + 취소 + 409/422 에러 UI", "file": "step-5.md", "status": "completed", "retry_count": 0, "result": "lib/api.ts 확장(getBookings no-store, createBooking→CreateBookingResult ok/{status,message} 분기[throw 안 함], cancelBooking 204→true/404→false; URL·메서드·상태코드 bookings 라우터와 3-way 일치, ?room_id=, trailing slash 없음). app/bookings/page.tsx = SSR 목록(서버 컴포넌트). actions.ts(\"use server\") = create/cancel 단순 위임 + revalidatePath, 도메인 로직 0. BookingForm.tsx + CancelButton.tsx = \"use client\" leaf만. datetime-local→toISOString()로 ISO-8601 UTC offset(aware) 직렬화. 422→입력확인/409→이미예약/404→방없음 UI 매핑. typecheck(tsc --noEmit) 0 errors.",
+      "substeps": [ { "id": 1, "name": "/bookings SSR 목록 + 취소 액션", "status": "completed" }, { "id": 2, "name": "use client 생성 폼 + 에러 노출", "status": "completed" } ] },
+    { "id": 6, "agent": "code-reviewer", "name": "코드/보안/3-way 계약 정합성 리뷰", "file": "step-6.md", "status": "completed", "retry_count": 0, "result": "must-fix 0건. 3-way 계약 정합·도메인 불변식·아키텍처 경계·보안 모두 충족. backend 42/42, frontend typecheck 0. nice-to-have 2건(라우터 tags, 테스트 conftest)." }
+  ],
+  "blockers": [],
+  "created": "2026-06-04",
+  "updated": "2026-06-04"
+}

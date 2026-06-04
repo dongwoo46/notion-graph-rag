@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>devkit — Claude Code 개발 하네스 요구사항서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F4EE;
+    --paper-2:#EFEBE1;
+    --ink:#171B23;
+    --ink-soft:#3C434F;
+    --ink-faint:#6B7280;
+    --line:#D9D3C5;
+    --teal:#0C6E63;
+    --teal-deep:#084d45;
+    --coral:#C8492B;
+    --amber:#B9881F;
+    --shadow:0 1px 0 rgba(23,27,35,.04), 0 18px 40px -28px rgba(23,27,35,.45);
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+    --sans:"IBM Plex Sans",system-ui,sans-serif;
+    --serif:"Newsreader",Georgia,serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:var(--sans);font-size:16px;line-height:1.62;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(circle at 1px 1px, rgba(23,27,35,.035) 1px, transparent 0);
+    background-size:26px 26px;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:0 28px}
+  a{color:var(--teal-deep);text-underline-offset:3px}
+
+  /* Header */
+  header.masthead{padding:78px 0 38px;border-bottom:2px solid var(--ink)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--teal-deep);margin:0 0 18px}
+  h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,6.2vw,72px);line-height:1.02;letter-spacing:-.015em;margin:0}
+  h1 em{font-style:italic;color:var(--teal-deep)}
+  .deck{font-family:var(--serif);font-size:clamp(18px,2.4vw,23px);line-height:1.4;color:var(--ink-soft);max-width:62ch;margin:22px 0 0;font-weight:400}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:30px;font-family:var(--mono);font-size:12.5px;color:var(--ink-faint)}
+  .meta b{color:var(--ink);font-weight:600}
+
+  /* Sections */
+  section{padding:50px 0;border-bottom:1px solid var(--line)}
+  .sec-no{font-family:var(--mono);font-size:12px;color:var(--coral);letter-spacing:.2em}
+  h2{font-family:var(--serif);font-weight:500;font-size:clamp(26px,3.6vw,36px);line-height:1.1;letter-spacing:-.01em;margin:6px 0 22px}
+  h3{font-family:var(--sans);font-weight:700;font-size:16px;letter-spacing:.01em;margin:30px 0 10px;color:var(--ink)}
+  p{margin:0 0 15px;max-width:72ch}
+  strong{font-weight:600}
+  .lead{font-size:17.5px}
+
+  /* callouts */
+  .note{border-left:3px solid var(--teal);background:rgba(12,110,99,.06);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;font-size:15px}
+  .warn{border-left:3px solid var(--coral);background:rgba(200,73,43,.06);padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;font-size:15px}
+  .warn b,.note b{font-weight:600}
+
+  /* cards */
+  .grid{display:grid;gap:14px;margin:20px 0}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:720px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px;box-shadow:var(--shadow)}
+  .card .tag{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal-deep)}
+  .card h4{margin:8px 0 6px;font-size:16px;font-weight:700}
+  .card p{font-size:14px;color:var(--ink-soft);margin:0}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);border-bottom:1.5px solid var(--ink)}
+  tbody tr:hover{background:rgba(12,110,99,.04)}
+  code{font-family:var(--mono);font-size:.88em;background:var(--paper-2);padding:1.5px 6px;border-radius:5px;color:var(--teal-deep)}
+
+  /* code block + copy */
+  .code{position:relative;margin:16px 0;border-radius:10px;overflow:hidden;border:1px solid #20262f;background:#161A22}
+  .code-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#1d232d;border-bottom:1px solid #2a313c}
+  .code-head span{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8a93a3}
+  .copy{font-family:var(--mono);font-size:11px;color:#cdd4df;background:#2a313c;border:1px solid #3a4350;border-radius:6px;padding:4px 10px;cursor:pointer;transition:.18s}
+  .copy:hover{background:var(--teal);border-color:var(--teal);color:#fff}
+  .copy.done{background:var(--teal);border-color:var(--teal);color:#fff}
+  pre{margin:0;padding:14px 16px;overflow-x:auto}
+  pre code{background:none;color:#dfe5ee;padding:0;font-size:13px;line-height:1.7;display:block}
+  .cm{color:#7f8a99}.ac{color:#5fd0c0}.st{color:#e3b341}
+
+  ol,ul{margin:6px 0 16px;padding-left:22px}
+  li{margin:6px 0;max-width:72ch}
+  .pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);margin:0 4px 4px 0}
+  .pill.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .pill.bk{border-style:dashed;color:var(--ink-faint)}
+
+  footer{padding:42px 0 70px;color:var(--ink-faint);font-size:13px}
+  footer .mono{font-family:var(--mono)}
+  .checklist li{list-style:none;position:relative;padding-left:30px}
+  .checklist{padding-left:0}
+  .checklist li::before{content:"✓";position:absolute;left:0;top:0;color:var(--teal);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="kicker">Internal Engineering Blueprint · 혁신기획팀</p>
+    <h1>AI 개발 하네스<br><em>devkit</em> 요구사항서</h1>
+    <p class="deck">Claude Opus 4.8 기준으로 최적화된, 스택·규모별로 분기하는 Claude Code 개발 환경. 이 문서 하나로 새 세션에서 맥락을 잃지 않고 이어서 구축할 수 있습니다.</p>
+    <div class="meta">
+      <span><b>작성</b> 2026-06-01</span>
+      <span><b>모델 컨텍스트</b> Claude Opus 4.8</span>
+      <span><b>스택</b> Next.js · React Native(Expo) · FastAPI · PostgreSQL</span>
+      <span><b>산출물</b> devkit 플러그인 레포 + 본 문서</span>
+    </div>
+  </header>
+
+  <section id="purpose">
+    <p class="sec-no">00 / 목적</p>
+    <h2>이 문서는 무엇인가</h2>
+    <p class="lead">이 레포(<code>devkit/</code>)는 동작하는 플러그인 골격입니다. 이 문서는 그 골격을 <strong>새 Claude Code 세션에서 완성·확장</strong>하기 위한 단일 핸드오프입니다. 지금까지 합의한 모든 판단(4.8 가이드라인, bkit 분석 결론, 스택 분기, Figma 난잡 대응, 검증 하네스 차이)을 압축해 담았고, §07에 복사-붙여넣기용 실행 프롬프트를 넣었습니다.</p>
+    <div class="note"><b>예상 결과물.</b> 전사 표준 하네스 플러그인(devkit) + 스택 프로파일 분기 + 화면 정합 검증 루프. 공통층은 SessionStart 훅 주입 + <code>CLAUDE.template.md</code> 로, 팀 운영 모델 v1 확정(레이어 분할·worktree-per-domain·T2 조건부 리뷰·CI 단계적)은 §05 참고. 1인 자율 작업부터 대규모 팀 개발까지 동일 플러그인으로 단계 차등 적용.</div>
+  </section>
+
+  <section id="context">
+    <p class="sec-no">01 / 배경</p>
+    <h2>설계를 가른 세 가지 결론</h2>
+    <div class="grid g3">
+      <div class="card"><span class="tag">Opus 4.8</span><h4>레버는 effort</h4><p>코딩·에이전트는 <code>xhigh</code>, 지능 작업 최소 <code>high</code>. 얕은 추론은 프롬프트로 우회하지 말고 effort를 올린다. 더 문자 그대로 해석하고, 강조 남발(CRITICAL/MUST)은 과트리거를 부른다.</p></div>
+      <div class="card"><span class="tag">bkit 분석</span><h4>뼈대는 정설, 무게는 과설계</h4><p>피처 레지스트리·메모리·컨텍스트 예산(≤75K)·읽기전용 리뷰어는 교과서적. 단 다중 에이전트 과다(34+)·matchRate 강제 반복(90%·5회)은 4.8엔 과함. 버전 인식은 있으나 <b>pre-4.8 고정</b>, 백엔드는 자체 BaaS <code>bkend.ai</code>.</p></div>
+      <div class="card"><span class="tag">우리 차별점</span><h4>얇게, 우리 것만</h4><p>① 4.8 네이티브 ② 우리 스택(RN/Next×FastAPI) ③ 난잡 Figma 대응. bkit 복제가 아니라 이 세 델타만 담은 얇은 플러그인.</p></div>
+    </div>
+    <div class="warn"><b>핵심 위험 회피.</b> 4.8은 "평가 인식"으로 채점자(matchRate)를 만족시키는 방향으로 최적화될 수 있음 → matchRate는 <b>합격 게이트가 아니라 커버리지 신호</b>로만 쓰고, 실제 합격은 E2E·스크린샷으로 판정.</div>
+  </section>
+
+  <section id="profiles">
+    <p class="sec-no">02 / 스택 분기</p>
+    <h2>직교 프로파일 매트릭스</h2>
+    <p>스택을 하나의 거대 분기가 아니라 세 축으로 분해한다. <strong>FastAPI는 공유 모듈</strong>이라 프론트마다 중복하지 않는다. 설치형은 스택 확정 시 프로파일 1개 + 감지 1줄만 추가.</p>
+    <table>
+      <thead><tr><th>축</th><th>값</th><th>역할</th></tr></thead>
+      <tbody>
+        <tr><td>플랫폼/프론트</td><td><code>mobile</code> (RN/Expo) · <code>web</code> (Next.js 등; 사내 툴~대규모 서비스). 새 스택은 발생 시 확장</td><td>컨벤션 + 검증 하네스를 결정</td></tr>
+        <tr><td>백엔드</td><td><code>fastapi</code> (기본·공유) · 기타</td><td>한 번 정의, 모든 프론트가 재사용</td></tr>
+        <tr><td>규모(Tier)</td><td>T0 단독 자율 · T1 소~중 기능 · T2 대규모/다도메인/고정합성</td><td>자율성·검증·문서·승인 강도를 단계 차등 (SessionStart 주입 · guard.js · verify-gate.js 로 실제 연결)</td></tr>
+      </tbody>
+    </table>
+    <h3>감지 시그니처 (감지 우선 · 인터뷰 폴백)</h3>
+    <table>
+      <thead><tr><th>매니페스트 신호</th><th>판정</th></tr></thead>
+      <tbody>
+        <tr><td><code>package.json</code> → <code>expo</code> / <code>react-native</code></td><td>platform = mobile</td></tr>
+        <tr><td><code>package.json</code> → <code>next</code></td><td>platform = web</td></tr>        <tr><td><code>pyproject.toml</code> / <code>requirements</code> → <code>fastapi</code></td><td>backend = fastapi</td></tr>
+        <tr><td>빈 repo · 신호 충돌</td><td>→ <code>/devkit:stack-interview</code> 로 폴백</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="verify">
+    <p class="sec-no">03 / 검증 하네스</p>
+    <h2>스택마다 검증 방식이 다르다</h2>
+    <p>이게 분기의 본질이다. Next.js용 스크린샷 루프는 <strong>RN에 그대로 안 통한다.</strong></p>
+    <div class="grid g3">
+      <div class="card"><span class="tag">web</span><h4>Playwright</h4><p>렌더 → 스크린샷 → 디자인 대조 → 차이 수정. Chrome/Playwright MCP. Expo Web 표면도 여기.</p></div>
+      <div class="card"><span class="tag">mobile (RN)</span><h4>Maestro</h4><p>네이티브는 시뮬레이터 기반. Maestro YAML 플로우 → 스텝별 스크린샷(빌드 비침습, Expo 내장 지원) → 대조. 시각 회귀는 +Percy. CLI라 Bash로 호출.</p></div>    </div>
+    <div class="note"><b>검증 가능성이 자율성의 전제다.</b> "looks done"을 합격/불합격 신호로 바꾸면, 사람이 매번 확인하지 않아도 루프가 스스로 닫힌다. 진짜 게이트는 Stop 훅에 실제 테스트 커맨드를 연결해 만든다(§06).</div>
+  </section>
+
+  <section id="figma">
+    <p class="sec-no">04 / Figma 난잡 대응</p>
+    <h2>입력 난잡 ≠ 출력 난잡</h2>
+    <p>기획팀이 컴포넌트·오토레이아웃 없이 이미지 복붙으로 짠 파일은 Figma MCP의 레이어 트리 추출이 무용지물이라 눈 대조를 강제했다. 해법은 <strong>렌더된 결과만 계약으로</strong> 삼는 비전 우선 경로다.</p>
+    <ul>
+      <li><strong>난잡 파일 → 비전 경로</strong>(<code>/devkit:screen-from-image</code>): 확정 화면 PNG를 4.8에 주고, 레이어 구조·복붙 흔적은 무시한 채 <em>우리 디자인 토큰·컴포넌트 규약으로 재구성</em>. 4.8의 개선된 비전 + 우리 토큰이 난잡함을 정규화한다.</li>
+      <li><strong>잘 짜인 파일 → MCP 경로</strong>: 컴포넌트·변수가 살아있으면 Figma MCP로 토큰을 구조적으로 추출. 단 검증은 여전히 스크린샷 루프로 닫는다(둘은 보완재).</li>
+      <li><strong>상류 개선(중기)</strong>: 기획팀에 "개발 넘기는 확정 화면만이라도 프레임 명명·오토레이아웃·토큰"을 <em>강요가 아닌 인센티브</em>로 제안. 단 이걸 기다리지 않고 비전 경로로 지금 진행 가능.</li>
+    </ul>
+  </section>
+
+  <section id="team">
+    <p class="sec-no">05 / 팀 운영 모델</p>
+    <h2>대규모 다인 개발의 표준 (v1 확정)</h2>
+    <p>여러 개발자가 여러 도메인을 나눠 개발할 때(= T2)의 4개 축이 모두 확정됐다. 단독·경량(T0/T1)은 이 전체를 적용하지 않는다.</p>
+    <div class="grid g2">
+      <div class="card"><span class="tag">① 도메인 경계</span><h4>레이어 분할 (화면 / 백엔드)</h4><p>화면 클러스터 1개 또는 백엔드 서비스 1개 = 개발자 1명. <code>platform</code>(화면)·<code>fastapi</code>(백엔드)가 분할선. <b>계약 우선</b> — 백엔드가 FastAPI 계약을 먼저 확정·배포하면 화면팀이 맞춰 통합, 이음새는 3-way 대조로 차단.</p></div>
+      <div class="card"><span class="tag">② 격리</span><h4>worktree-per-domain</h4><p>각자 자기 도메인을 별도 git worktree(또는 <code>isolation: "worktree"</code>)에서 작업 → 4.8 격리·병렬 권장 부합, 충돌 0. worktree 브랜치 → PR 머지. AI 화면 병렬 생성에 특히 유효.</p></div>
+      <div class="card"><span class="tag">③ 통합 리뷰</span><h4>T2 의무 + 조건부</h4><p>머지 전 fresh-context <code>spec-reviewer</code> 게이트. T2 의무 · T0 생략. <b>조건부 규칙</b>: Tier 무관, <em>Figma 유래 화면이나 API 계약을 건드린 변경</em>은 항상 리뷰.</p></div>
+      <div class="card"><span class="tag">④ 검증 CI</span><h4>연결 (단계적)</h4><p>1단계 지금=로컬 verify-gate. 2단계 곧=T2에서 <code>pytest</code>+웹 스크린샷 diff를 PR CI에(우회 불가). 3단계 나중=모바일 스크린샷 EAS 워크플로(에뮬레이터 비용 큼).</p></div>
+    </div>
+    <div class="note"><b>흐름.</b> 기획 Figma·스펙 → 백엔드 <b>계약 확정·배포</b> → 화면 worktree · 백엔드 worktree <b>병렬</b> → <b>PR + spec-reviewer 게이트</b> → (T2) CI 검증 → 머지.</div>
+  </section>
+
+  <section id="mvp">
+    <p class="sec-no">06 / MVP 구성</p>
+    <h2>지금 빌드된 것 · 백로그</h2>
+    <p><strong>포함(골격 — 런타임엔 외부 도구 필요):</strong></p>
+    <div class="grid g2">
+      <div class="card"><span class="tag">enforcement</span><h4>guard.js (PreToolUse·Bash·PowerShell)</h4><p>결정적 가드레일(Mac/Bash + Windows/PowerShell) — deny: <code>rm -rf</code>·<code>Remove-Item -Recurse -Force</code>·<code>git push --force</code>·<code>DROP</code>·<code>--accept-data-loss</code> / ask: <code>reset --hard</code>·clean -f·find -delete·<code>TRUNCATE</code>·downgrade·SQL UPDATE/DELETE / T2 추가 ask. 플러그인 <code>settings.json</code> 의 permissions 는 무시되므로 훅으로 강제(+ <code>settings.example.json</code> 를 프로젝트 설정에 복사).</p></div>
+      <div class="card"><span class="tag">mcp</span><h4>.mcp.json</h4><p>Figma(remote) + Playwright(웹 스크린샷). Maestro는 호스트 CLI라 Bash로.</p></div>
+      <div class="card"><span class="tag">hooks</span><h4>SessionStart · PreToolUse · Stop</h4><p>SessionStart=원칙+팀지침+Tier+경계 주입(resume 시 리셋 경고), PreToolUse=guard(Bash·PowerShell 안전)+governance-guard(하네스 잠금)+boundary-guard(의존성 경계)+pr-size-guard(큰 PR 경고), Stop=verify-gate(T2 게이트·verifyCommand TOFU). PostToolUse 는 컨텍스트 주입 불가해 제거.</p></div>
+      <div class="card"><span class="tag">agent</span><h4>spec-reviewer</h4><p>읽기전용·fresh 컨텍스트. 정합성/요구사항 간격만, 스타일·점수 좇기 금지. T2 통합 게이트.</p></div>
+    </div>
+    <p style="margin-top:18px"><strong>공통층 · 표준:</strong></p>
+    <p>
+      <span class="pill on">CLAUDE.template.md (전사 표준)</span><span class="pill on">팀 표준 지침</span><span class="pill on">settings.example.json (권장 플로어)</span><span class="pill on">팀 운영 모델 v1</span><span class="pill on">거버넌스(Agent Flywheel)</span>
+    </p>
+    <p style="margin-top:18px"><strong>스킬 10종:</strong></p>
+    <p>
+      <span class="pill on">stack-detect</span><span class="pill on">stack-interview</span><span class="pill on">screen-from-image</span><span class="pill on">verify-web</span><span class="pill on">verify-mobile</span><span class="pill on">fastapi-conventions</span><span class="pill on">nextjs-conventions</span><span class="pill on">rn-conventions</span><span class="pill on">문서작성</span><span class="pill on">propose-harness-change</span>
+    </p>
+    <p style="margin-top:18px"><strong>도구:</strong> <span class="pill on">openapi-diff (계약 breaking)</span><span class="pill on">check-version (버전 일치)</span><span class="pill on">trust-verify (verifyCommand 신뢰)</span><span class="pill on">record-findings · collect-pr-comments (Flywheel 원장)</span></p>
+    <p style="margin-top:18px"><strong>백로그(손으로 두 번 한 작업만 승격):</strong></p>
+    <p>
+      <span class="pill bk">Flywheel Phase 2 (findings 원장·반복 분석)</span><span class="pill bk">Flywheel Phase 3 (외부 지표·프루닝)</span>
+    </p>
+    <p class="mono" style="margin-top:8px;font-size:12px">CI 게이트·Percy·BrowserStack·EAS = 팀 CI/계정 생길 때 연결하는 배포 단계 운영(플러그인 백로그 아님). 새 스택은 발생 시 확장. 정본 = README.</p>
+  </section>
+
+  <section id="gate">
+    <p class="sec-no">07 / 진짜 검증 게이트</p>
+    <h2>이제 권고가 아니라 강제다</h2>
+    <p><strong>탑재 완료.</strong> <code>verify-gate.js</code>(Stop 훅)가 이 일을 한다 — Tier가 T2이고 <code>.claude/stack-profile.json</code> 에 <code>verifyCommand</code> 가 설정돼 있으면, 그 명령이 통과할 때까지 종료를 막는다. T0/T1·미설정·오류 시엔 안전하게 통과(사용자를 가두지 않음). 아래는 탑재된 hooks.json 의 골자다.</p>
+    <div class="code">
+      <div class="code-head"><span>hooks.json · Stop gate (탑재됨)</span><button class="copy">복사</button></div>
+<pre><code><span class="cm">// verify-gate.js 가 stack-profile.json 의 verifyCommand 를 실행 (T2 한정)</span>
+<span class="cm">// 예: FastAPI=pytest -q / RN=maestro test / web=스크린샷 diff 스크립트</span>
+<span class="st">"Stop"</span>: [{ <span class="st">"hooks"</span>: [{
+  <span class="st">"type"</span>: <span class="st">"command"</span>,
+  <span class="st">"command"</span>: <span class="st">"node \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-gate.js\""</span>,
+  <span class="st">"timeout"</span>: 130000
+}]}]</code></pre>
+    </div>
+  </section>
+
+  <section id="continue">
+    <p class="sec-no">08 / Claude Code에서 이어가기</p>
+    <h2>복사-붙여넣기 실행 프롬프트</h2>
+
+    <h3>① 설치 (전사 표준 배포)</h3>
+    <div class="code">
+      <div class="code-head"><span>terminal</span><button class="copy">복사</button></div>
+<pre><code><span class="cm"># 이 레포(devkit/)를 팀 Git 호스트에 push, 그다음 각 개발자 머신에서:</span>
+/plugin marketplace add &lt;your-git-url&gt;
+/plugin install devkit@allosta-internal</code></pre>
+    </div>
+
+    <h3>② 새 세션 부트스트랩 (이 맥락을 모델에 주입)</h3>
+    <div class="code">
+      <div class="code-head"><span>claude</span><button class="copy">복사</button></div>
+<pre><code>이 repo에 devkit 플러그인을 적용 중이다. 먼저 /devkit:stack-detect 로
+스택 프로파일을 잡고(.claude/stack-profile.json), 감지가 모호하면
+/devkit:stack-interview 로 분기해라. 우리 스택은 앱=React Native(Expo),
+사내툴=Next.js, 백엔드=FastAPI+PostgreSQL. 검증은 web=Playwright,
+mobile=Maestro 로 한다. effort 는 코딩 xhigh.</code></pre>
+    </div>
+
+    <h3>③ 난잡 Figma 화면 구현</h3>
+    <div class="code">
+      <div class="code-head"><span>claude</span><button class="copy">복사</button></div>
+<pre><code><span class="cm"># 확정 화면 PNG 를 첨부/@참조 한 뒤:</span>
+/devkit:screen-from-image 이 이미지가 보여주는 화면을, 원본 레이어 구조나
+복붙 흔적은 무시하고 우리 디자인 토큰·컴포넌트 라이브러리 규약으로
+재구성해 구현해라. 끝나면 stack 에 맞는 verify 로 디자인과 대조하고 차이를 수정해.</code></pre>
+    </div>
+
+    <h3>④ 다음 빌드 작업 (백로그 승격)</h3>
+    <div class="code">
+      <div class="code-head"><span>claude</span><button class="copy">복사</button></div>
+<pre><code><span class="cm"># 패턴 예시 — nextjs-conventions·rn-conventions 는 이미 빌드됨. 새 스택/규약은 실제로 필요할 때 이렇게.</span>
+devkit 에 nextjs-conventions 스킬을 추가해라. 기존 스킬과 같은
+형식(frontmatter + 간결한 본문, 강조 남발 금지)으로 우리 Next.js App Router·
+서버컴포넌트·데이터패칭 규약만 담아라. 단 nextjs-conventions 는 액션성 스킬이라
+fastapi-conventions(상시 적용이라 effort 미설정)와 달리 effort frontmatter 를
+설정해라(설계 작업엔 effort: high). Stop 게이트(verify-gate.js)는 이미 있으니,
+web 프로파일용 Playwright 스크린샷 diff 스크립트를 만들어
+stack-profile.json 의 verifyCommand 로 연결해라.</code></pre>
+    </div>
+
+    <h3>⑤ 구현 후 정합성 리뷰</h3>
+    <div class="code">
+      <div class="code-head"><span>claude</span><button class="copy">복사</button></div>
+<pre><code>spec-reviewer 서브에이전트로 이 diff 를 SPEC/디자인 대비 검토해라.
+정합성·요구사항에 영향 주는 간격만 보고하고 스타일은 빼라. 매치율은
+점수가 아니라 커버리지 신호로만 다뤄라.</code></pre>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <p class="sec-no">09 / 원칙 체크리스트</p>
+    <h2>Opus 4.8 최적화 — 빌드 시 점검</h2>
+    <ul class="checklist">
+      <li>스킬·에이전트에 <code>CRITICAL/MANDATORY</code> 남발 금지 — 평범한 어조로도 4.8엔 충분.</li>
+      <li>effort 를 1차 레버로 — 설계 high/xhigh, 기계작업 medium, 단순 low.</li>
+      <li>지시는 스코프를 명시 — 4.8은 문자 그대로 따르고 임의 일반화하지 않는다.</li>
+      <li>서브에이전트는 병렬·격리가 필요할 때만 (도메인 분리 = worktree 격리).</li>
+      <li>matchRate = 커버리지 신호. 합격 판정은 E2E·스크린샷.</li>
+      <li>CLAUDE.md 는 "지우면 실수하나?"를 통과한 줄만. 결정적인 건 hook/settings.</li>
+      <li>"looks done" 금지 — 모델이 직접 돌릴 수 있는 검증을 항상 제공.</li>
+      <li>MVP 는 작게. 손으로 두 번 한 작업만 스킬로 승격.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p class="mono">devkit 0.9.1 · working name (rebrandable via plugin.json/marketplace.json) · Innovation Planning Team</p>
+    <p>이 문서는 의사결정 핸드오프입니다. 법적·재무적 확정 사항이 아니며, 스택·도구 가용성은 변동될 수 있으니 도입 시점에 재확인하세요.</p>
+  </footer>
+
+</div>
+<script>
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var code = btn.closest('.code').querySelector('pre code');
+      var text = code.innerText.replace(/\u200b/g,'');
+      navigator.clipboard.writeText(text).then(function(){
+        var old = btn.textContent; btn.textContent='복사됨 ✓'; btn.classList.add('done');
+        setTimeout(function(){ btn.textContent=old; btn.classList.remove('done'); }, 1500);
+      }).catch(function(){ btn.textContent='수동 복사'; });
+    });
+  });
+</script>
+</body>
+</html>

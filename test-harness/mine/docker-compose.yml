@@ -1,0 +1,31 @@
+# 회의실 예약 — 백엔드(FastAPI) + 프론트(Next.js) 통합 실행 (mine 하네스)
+# 사용법: 이 디렉터리(test-harness/mine)에서 `docker compose up --build`
+# 포트: devkit(8000/3000)와 동시 실행해도 겹치지 않도록 호스트 8001/3001 사용.
+name: mine
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    healthcheck:
+      # mine 백엔드에는 /health 엔드포인트가 없으므로(범위 외) 시드된 /rooms(항상 200)로 검사
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/rooms')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "3001:3000"
+    environment:
+      # 프론트는 서버사이드(서버 컴포넌트/서버 액션)에서 페치하므로 compose 서비스명으로 백엔드 접근
+      # (컨테이너 내부 포트는 8000 그대로 — 호스트 매핑만 8001)
+      - API_BASE_URL=http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy

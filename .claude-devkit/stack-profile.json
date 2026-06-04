@@ -1,0 +1,22 @@
+{
+  "platform": "backend",
+  "backend": "fastapi",
+  "tier": 2,
+  "verifyCommand": "test-harness/devkit/.venv/bin/python -m pytest -q test-harness/devkit/tests",
+  "boundaries": {
+    "core": [
+      "test-harness/devkit/meeting_room/services.py",
+      "test-harness/devkit/meeting_room/models.py"
+    ],
+    "paddedRooms": [
+      "test-harness/devkit/meeting_room/routers/**"
+    ],
+    "rules": [
+      {
+        "from": "test-harness/devkit/meeting_room/services.py",
+        "denyImport": "test-harness/devkit/meeting_room/routers",
+        "why": "도메인 로직이 웹 라우터에 의존 금지"
+      }
+    ]
+  }
+}

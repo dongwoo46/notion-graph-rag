@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "devkit",
+  "version": "0.9.1",
+  "description": "Internal Claude Code dev harness: Opus 4.8-native, stack-profile branching (RN / Next.js / install-type x FastAPI), messy-Figma vision-first build, and stack-aware screen verification. Working name; rebrandable.",
+  "author": {
+    "name": "allosta"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "harness",
+    "opus-4-8",
+    "stack-profile",
+    "figma-vision",
+    "screen-verification",
+    "fastapi",
+    "react-native",
+    "nextjs",
+    "design-sync"
+  ]
+}

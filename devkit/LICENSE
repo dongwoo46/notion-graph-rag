@@ -1,0 +1,18 @@
+Copyright (c) 2026 allosta. All rights reserved.
+
+devkit — 사내 Claude Code 개발 하네스 / 독점 소프트웨어(Proprietary)
+
+본 저장소와 그 내용물(코드·훅·스킬·문서 일체)은 allosta 의 독점 자산입니다.
+allosta 임직원은 사내 업무 목적에 한해 이를 사용·복제·수정할 수 있습니다.
+allosta 의 사전 서면 허가 없이 회사 외부의 제3자에게 배포·공개·양도·재라이선스
+할 수 없습니다.
+
+This repository and all of its contents (code, hooks, skills, and docs) are the
+proprietary property of allosta. Use, copying, and modification are permitted only
+for internal allosta business purposes. Distribution, publication, transfer, or
+sublicensing to any third party outside allosta is prohibited without allosta's
+prior written consent.
+
+참고: 매니페스트(plugin.json)의 "UNLICENSED" 표기는 npm 관례상 "오픈소스 라이선스를
+부여하지 않음(= 독점)"을 의미하며, 공개 도메인 헌정 라이선스인 "Unlicense" 와는
+무관합니다(철자만 유사, 의미는 정반대).

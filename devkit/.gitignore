@@ -1,0 +1,9 @@
+# devkit 플러그인 repo 로컬 런타임 산출물.
+# (소비 프로젝트에서의 .devkit/findings 정책은 docs/findings-ledger.md 참고 — 공유 위해 커밋 권장)
+.devkit/
+
+# 프로젝트별 스택 프로파일 (플러그인 repo 자체엔 두지 않음)
+.claude/
+
+# node
+node_modules/

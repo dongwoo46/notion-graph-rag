@@ -1,0 +1,42 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - link "회의실" [ref=e3] [cursor=pointer]:
+      - /url: /rooms
+    - text: "|"
+    - link "예약" [ref=e4] [cursor=pointer]:
+      - /url: /bookings
+  - main [ref=e5]:
+    - generic [ref=e6]:
+      - heading "예약 목록" [level=1] [ref=e7]
+      - list [ref=e37]:
+        - listitem [ref=e38]:
+          - strong [ref=e39]: 주간 팀 회의
+          - text: — 회의실 1 · 2026-12-01T01:00:00Z ~ 2026-12-01T02:00:00Z · 동우
+          - button "취소" [ref=e40]
+      - generic [ref=e9]:
+        - heading "예약 생성" [level=2] [ref=e10]
+        - paragraph [ref=e11]:
+          - generic [ref=e12]:
+            - text: 회의실 ID
+            - spinbutton "회의실 ID" [ref=e13]: "1"
+        - paragraph [ref=e14]:
+          - generic [ref=e15]:
+            - text: 제목
+            - textbox "제목" [ref=e16]: 중복 예약 시도
+        - paragraph [ref=e17]:
+          - generic [ref=e18]:
+            - text: 시작
+            - textbox "시작" [ref=e19]: 2026-12-01T10:30
+        - paragraph [ref=e20]:
+          - generic [ref=e21]:
+            - text: 종료
+            - textbox "종료" [ref=e22]: 2026-12-01T11:30
+        - paragraph [ref=e23]:
+          - generic [ref=e24]:
+            - text: 주최자
+            - textbox "주최자" [ref=e25]: 철수
+        - button "예약 생성" [ref=e26]
+        - alert [ref=e42]: 해당 시간대에 이미 예약이 있습니다.
+  - button "Open Next.js Dev Tools" [ref=e33] [cursor=pointer]:
+    - img [ref=e34]
+  - alert [ref=e27]

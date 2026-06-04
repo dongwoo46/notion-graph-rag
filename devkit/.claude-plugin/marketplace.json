@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "allosta-internal",
+  "version": "0.9.1",
+  "description": "Internal marketplace for the Innovation Planning Team's Claude Code dev harness. Push this repo to your team Git host, then: /plugin marketplace add <git-url> and /plugin install devkit@allosta-internal.",
+  "owner": {
+    "name": "allosta"
+  },
+  "plugins": [
+    {
+      "name": "devkit",
+      "source": "./",
+      "description": "Opus 4.8-native dev harness with stack-profile branching, messy-Figma vision-first build, and stack-aware screen verification.",
+      "version": "0.9.1",
+      "category": "development",
+      "keywords": ["harness", "opus-4-8", "stack-profile", "figma-vision", "verification"]
+    }
+  ]
+}
