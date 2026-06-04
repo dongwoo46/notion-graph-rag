@@ -1,0 +1,17 @@
+langchain>=0.3.0
+langchain-core>=0.3.0
+langchain-neo4j>=0.4.0
+langchain-text-splitters>=0.3.0
+neo4j>=5.28.0
+python-dotenv>=1.0.1
+pydantic>=2.7.0
+
+[dev]
+pytest>=8.0.0
+ruff>=0.11.0
+
+[ollama]
+langchain-ollama>=0.3.0
+
+[sentence-transformers]
+sentence-transformers>=3.0.0
