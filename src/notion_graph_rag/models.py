@@ -18,6 +18,11 @@ class NotionPage(BaseModel):
     tags: list[str] = Field(default_factory=list)
 
 
-class NotionExport(BaseModel):
-    pages: list[NotionPage] = Field(default_factory=list)
+class NotionExportMeta(BaseModel):
+    root_page_id: str | None = None
+    exported_at: str | None = None
 
+
+class NotionExport(BaseModel):
+    meta: NotionExportMeta = Field(default_factory=NotionExportMeta)
+    pages: list[NotionPage] = Field(default_factory=list)

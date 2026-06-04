@@ -6,6 +6,7 @@ import time
 import urllib.error
 import urllib.request
 from collections import deque
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -501,7 +502,13 @@ def export_app_planning(
                 }
             )
 
-    return {"pages": pages}
+    return {
+        "meta": {
+            "root_page_id": compact_id(root_page_id),
+            "exported_at": datetime.now(UTC).isoformat(),
+        },
+        "pages": pages,
+    }
 
 
 def export_changed_from_neo4j(max_pages: int) -> dict[str, Any]:
@@ -596,7 +603,23 @@ def export_changed_from_neo4j(max_pages: int) -> dict[str, Any]:
         f"Changed/exported: {len(pages)}. "
         f"Inaccessible: {inaccessible}."
     )
-    return {"pages": pages}
+    return {
+        "meta": {
+            "root_page_id": store_root_page_id(),
+            "exported_at": datetime.now(UTC).isoformat(),
+        },
+        "pages": pages,
+    }
+
+
+def store_root_page_id() -> str | None:
+    settings = load_settings()
+    store = GraphStore(settings)
+    try:
+        store.verify_connection()
+        return store.get_sync_root_page_id()
+    finally:
+        store.close()
 
 
 def main() -> None:
@@ -621,6 +644,11 @@ def main() -> None:
         action="store_true",
         help="Fetch full Notion bodies only for Neo4j pages whose last_edited_time changed.",
     )
+    parser.add_argument(
+        "--use-neo4j-sync-root",
+        action="store_true",
+        help="Use the root page ID recorded in Neo4j SyncRoot as --root-page-id.",
+    )
     args = parser.parse_args()
 
     force_body_page_ids = list(args.include_page_id)
@@ -630,6 +658,11 @@ def main() -> None:
     if args.changed_only_from_neo4j:
         export = export_changed_from_neo4j(args.max_pages)
     else:
+        if args.use_neo4j_sync_root:
+            root_page_id = store_root_page_id()
+            if not root_page_id:
+                raise RuntimeError("No SyncRoot root_page_id is recorded in Neo4j.")
+            args.root_page_id = root_page_id
         export = export_app_planning(args.root_page_id, args.max_pages, force_body_page_ids)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(export, ensure_ascii=False, indent=2))

@@ -26,6 +26,7 @@ class GraphStore:
             "CREATE CONSTRAINT block_id IF NOT EXISTS FOR (b:Block) REQUIRE b.id IS UNIQUE",
             "CREATE CONSTRAINT chunk_id IF NOT EXISTS FOR (c:Chunk) REQUIRE c.id IS UNIQUE",
             "CREATE CONSTRAINT tag_name IF NOT EXISTS FOR (t:Tag) REQUIRE t.name IS UNIQUE",
+            "CREATE CONSTRAINT sync_root_name IF NOT EXISTS FOR (s:SyncRoot) REQUIRE s.name IS UNIQUE",
         ]
         with self.driver.session(database=self.settings.neo4j_database) as session:
             for query in queries:
@@ -61,12 +62,46 @@ class GraphStore:
                 if record["id"]
             }
 
+    def get_sync_root_page_id(self, name: str = "default") -> str | None:
+        with self.driver.session(database=self.settings.neo4j_database) as session:
+            record = session.run(
+                """
+                MATCH (s:SyncRoot {name: $name})
+                RETURN s.root_page_id AS root_page_id
+                """,
+                name=name,
+            ).single()
+            return record["root_page_id"] if record else None
+
+    def upsert_sync_root(
+        self,
+        root_page_id: str | None,
+        name: str = "default",
+        exported_at: str | None = None,
+    ) -> None:
+        if not root_page_id:
+            return
+        with self.driver.session(database=self.settings.neo4j_database) as session:
+            session.run(
+                """
+                MERGE (s:SyncRoot {name: $name})
+                SET s.root_page_id = $root_page_id,
+                    s.exported_at = $exported_at,
+                    s.kind_ko = '동기화_기준',
+                    s.display_name_ko = '동기화 기준: ' + $root_page_id
+                """,
+                name=name,
+                root_page_id=root_page_id,
+                exported_at=exported_at,
+            )
+
     def upsert_export(
         self,
         export: NotionExport,
         embed: bool = True,
         replace_pages: bool = False,
     ) -> None:
+        self.upsert_sync_root(export.meta.root_page_id, exported_at=export.meta.exported_at)
         embeddings = build_embeddings(self.settings) if embed else None
         with self.driver.session(database=self.settings.neo4j_database) as session:
             for page in export.pages:

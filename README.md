@@ -135,6 +135,9 @@ export NOTION_TOKEN=secret_or_ntn_...
 이미 Neo4j에 들어간 페이지 중 Notion `last_edited_time`이 바뀐 페이지만 갱신하려면:
 
 ```bash
+.venv/bin/python scripts/record_sync_root.py \
+  --root-page-id 3301a1c9-6f96-808a-9e9c-c54a9d485d35
+
 .venv/bin/python scripts/export_app_planning_project.py \
   --changed-only-from-neo4j \
   --output exports/changed_pages.json
@@ -144,7 +147,17 @@ export NOTION_TOKEN=secret_or_ntn_...
 ```
 
 이 방식은 Neo4j에 저장된 페이지 ID와 `last_edited_time`을 먼저 읽고, Notion에서는 각 페이지의 메타데이터를 비교한 뒤 수정된 페이지의 본문만 가져옵니다.
-Neo4j에 아직 없는 신규 페이지까지 발견해야 하는 경우에는 주기적으로 전체 export를 한 번 실행해야 합니다.
+Neo4j에 아직 없는 신규 페이지까지 발견해야 하는 경우에는 저장된 최상위 root 기준으로 주기적으로 전체 discovery export를 한 번 실행해야 합니다.
+
+```bash
+.venv/bin/python scripts/export_app_planning_project.py \
+  --use-neo4j-sync-root \
+  --output exports/full_discovery.json
+
+.venv/bin/python scripts/sync_json.py exports/full_discovery.json \
+  --only-changed \
+  --replace-pages
+```
 
 이미 새 export JSON을 만들어둔 상태에서 Neo4j 반영만 줄이고 싶다면:
 
