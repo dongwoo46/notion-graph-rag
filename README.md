@@ -83,6 +83,15 @@ OLLAMA_BASE_URL=http://localhost:11434
 docker compose up -d
 ```
 
+Neo4j 데이터는 Docker named volume이 아니라 로컬 데스크탑 폴더에 저장됩니다.
+
+```text
+~/Desktop/graphdb/data
+~/Desktop/graphdb/logs
+```
+
+따라서 Docker volume을 삭제해도 위 폴더를 지우지 않으면 graph DB 데이터는 유지됩니다. 기존에 `neo4j_data` named volume에 쌓인 데이터가 있다면 이 경로로 자동 이전되지는 않으므로, 필요한 경우 먼저 백업/마이그레이션해야 합니다.
+
 직접 Docker로 실행하려면:
 
 ```bash
@@ -90,6 +99,8 @@ docker run \
   --name notion-neo4j \
   -p 7474:7474 -p 7687:7687 \
   -e NEO4J_AUTH=neo4j/password \
+  -v "$HOME/Desktop/graphdb/data:/data" \
+  -v "$HOME/Desktop/graphdb/logs:/logs" \
   neo4j:5
 ```
 
@@ -120,6 +131,49 @@ export NOTION_TOKEN=secret_or_ntn_...
 ```bash
 .venv/bin/python scripts/sync_json.py exports/my_notion_export.json
 ```
+
+이미 Neo4j에 들어간 페이지 중 Notion `last_edited_time`이 바뀐 페이지만 갱신하려면:
+
+```bash
+.venv/bin/python scripts/export_app_planning_project.py \
+  --changed-only-from-neo4j \
+  --output exports/changed_pages.json
+
+.venv/bin/python scripts/sync_json.py exports/changed_pages.json \
+  --replace-pages
+```
+
+이 방식은 Neo4j에 저장된 페이지 ID와 `last_edited_time`을 먼저 읽고, Notion에서는 각 페이지의 메타데이터를 비교한 뒤 수정된 페이지의 본문만 가져옵니다.
+Neo4j에 아직 없는 신규 페이지까지 발견해야 하는 경우에는 주기적으로 전체 export를 한 번 실행해야 합니다.
+
+이미 새 export JSON을 만들어둔 상태에서 Neo4j 반영만 줄이고 싶다면:
+
+```bash
+.venv/bin/python scripts/sync_json.py exports/my_notion_export.json \
+  --only-changed \
+  --replace-pages
+```
+
+`--replace-pages`는 변경된 페이지의 기존 Block/Chunk/링크/태그 관계를 지운 뒤 다시 넣습니다. 삭제된 Notion 블록이 Neo4j에 남지 않게 하려면 증분 갱신 때 같이 사용하는 것이 좋습니다.
+
+Neo4j Browser에서 한국어 보조 라벨과 설명을 보이게 하려면:
+
+```bash
+.venv/bin/python scripts/apply_korean_graph_labels.py
+```
+
+영어 스키마는 검색 코드 호환성을 위해 유지됩니다.
+
+| Neo4j 이름 | 의미 |
+| --- | --- |
+| Page / 페이지 | Notion 페이지 또는 데이터소스 |
+| Block / 블록 | 페이지 안의 Notion 블록 |
+| Chunk / 청크 | 검색/임베딩용으로 쪼갠 텍스트 조각 |
+| Tag / 태그 | 문서 분류 태그 |
+| CONTAINS | 페이지가 블록을 포함 |
+| HAS_CHUNK | 블록이 검색 청크를 보유 |
+| LINKS_TO | 페이지가 다른 페이지를 링크 |
+| TAGGED | 페이지에 태그가 붙음 |
 
 기존 graph를 비우고 다시 시작하려면:
 

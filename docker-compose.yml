@@ -10,10 +10,6 @@ services:
       NEO4J_PLUGINS: '["apoc"]'
       NEO4J_dbms_security_procedures_unrestricted: apoc.*
     volumes:
-      - neo4j_data:/data
-      - neo4j_logs:/logs
+      - ${HOME}/Desktop/graphdb/data:/data
+      - ${HOME}/Desktop/graphdb/logs:/logs
     restart: unless-stopped
-
-volumes:
-  neo4j_data:
-  neo4j_logs:

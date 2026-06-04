@@ -9,6 +9,11 @@ from collections import deque
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
+from notion_graph_rag.config import load_settings
+from notion_graph_rag.graph_store import GraphStore
+
 
 NOTION_VERSION = "2022-06-28"
 ROOT_PAGE_ID = "3301a1c9-6f96-808a-9e9c-c54a9d485d35"
@@ -499,7 +504,103 @@ def export_app_planning(
     return {"pages": pages}
 
 
+def export_changed_from_neo4j(max_pages: int) -> dict[str, Any]:
+    token = os.environ.get("NOTION_TOKEN")
+    if not token:
+        raise RuntimeError("NOTION_TOKEN is required.")
+
+    settings = load_settings()
+    store = GraphStore(settings)
+    try:
+        store.verify_connection()
+        stored_times = store.get_page_last_edited_times()
+    finally:
+        store.close()
+
+    client = NotionClient(token)
+    pages: list[dict[str, Any]] = []
+    checked = 0
+    skipped = 0
+    inaccessible = 0
+
+    for object_id, stored_time in sorted(stored_times.items()):
+        if checked >= max_pages:
+            break
+        checked += 1
+
+        try:
+            try:
+                page = client.get_page(object_id)
+                current_time = page.get("last_edited_time")
+                if stored_time == current_time:
+                    skipped += 1
+                    continue
+                pages.append(
+                    export_page(
+                        client,
+                        page,
+                        parent_id=None,
+                        queue=deque(),
+                        seen_queue=set(),
+                        include_body=True,
+                    )
+                )
+                continue
+            except RuntimeError as page_error:
+                if "404" not in str(page_error) and "is a database" not in str(page_error):
+                    raise
+
+            try:
+                database = client.get_database(object_id)
+                current_time = database.get("last_edited_time")
+                if stored_time == current_time:
+                    skipped += 1
+                    continue
+                pages.extend(
+                    export_database(
+                        client,
+                        object_id,
+                        parent_id=None,
+                        queue=deque(),
+                        seen_queue=set(),
+                        include_item_pages=True,
+                    )
+                )
+                continue
+            except RuntimeError as database_error:
+                if "404" not in str(database_error) and "is a data_source" not in str(database_error):
+                    raise
+
+            data_source = client.request("GET", f"data_sources/{notion_id(object_id)}")
+            current_time = data_source.get("last_edited_time")
+            if stored_time == current_time:
+                skipped += 1
+                continue
+            pages.append(
+                export_data_source(
+                    client,
+                    object_id,
+                    parent_id=None,
+                    queue=deque(),
+                    seen_queue=set(),
+                )
+            )
+        except RuntimeError as exc:
+            inaccessible += 1
+            print(f"Skipped inaccessible object {object_id}: {exc}")
+
+    print(
+        "Checked "
+        f"{checked} Neo4j pages. "
+        f"Unchanged: {skipped}. "
+        f"Changed/exported: {len(pages)}. "
+        f"Inaccessible: {inaccessible}."
+    )
+    return {"pages": pages}
+
+
 def main() -> None:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Export App Planning Project from Notion.")
     parser.add_argument("--root-page-id", default=ROOT_PAGE_ID)
     parser.add_argument("--output", type=Path, default=Path("exports/app_planning_project_export.json"))
@@ -515,13 +616,21 @@ def main() -> None:
         default=[],
         help="Fetch full body for a specific Notion page ID. Can be passed multiple times.",
     )
+    parser.add_argument(
+        "--changed-only-from-neo4j",
+        action="store_true",
+        help="Fetch full Notion bodies only for Neo4j pages whose last_edited_time changed.",
+    )
     args = parser.parse_args()
 
     force_body_page_ids = list(args.include_page_id)
     if args.include_cost_pages:
         force_body_page_ids.extend(COST_RELATED_PAGE_IDS)
 
-    export = export_app_planning(args.root_page_id, args.max_pages, force_body_page_ids)
+    if args.changed_only_from_neo4j:
+        export = export_changed_from_neo4j(args.max_pages)
+    else:
+        export = export_app_planning(args.root_page_id, args.max_pages, force_body_page_ids)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(export, ensure_ascii=False, indent=2))
     print(f"Wrote {len(export['pages'])} pages to {args.output}")

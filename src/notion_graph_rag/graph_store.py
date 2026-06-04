@@ -47,17 +47,42 @@ class GraphStore:
                 dimensions=self.settings.embedding_dimensions,
             )
 
-    def upsert_export(self, export: NotionExport, embed: bool = True) -> None:
+    def get_page_last_edited_times(self) -> dict[str, str | None]:
+        with self.driver.session(database=self.settings.neo4j_database) as session:
+            result = session.run(
+                """
+                MATCH (p:Page)
+                RETURN p.id AS id, p.last_edited_time AS last_edited_time
+                """
+            )
+            return {
+                record["id"]: record["last_edited_time"]
+                for record in result
+                if record["id"]
+            }
+
+    def upsert_export(
+        self,
+        export: NotionExport,
+        embed: bool = True,
+        replace_pages: bool = False,
+    ) -> None:
         embeddings = build_embeddings(self.settings) if embed else None
         with self.driver.session(database=self.settings.neo4j_database) as session:
             for page in export.pages:
+                if replace_pages:
+                    self._delete_page_contents(session, page.id)
                 self._upsert_page(session, page)
                 for linked_page_id in page.links_to:
                     session.run(
                         """
                         MATCH (p:Page {id: $page_id})
                         MERGE (target:Page {id: $linked_page_id})
-                        MERGE (p)-[:LINKS_TO]->(target)
+                        SET target:`페이지`,
+                            target.kind_ko = '페이지',
+                            target.display_name_ko = coalesce(target.title, target.id)
+                        MERGE (p)-[r:LINKS_TO]->(target)
+                        SET r.type_ko = '링크'
                         """,
                         page_id=page.id,
                         linked_page_id=linked_page_id,
@@ -67,7 +92,11 @@ class GraphStore:
                         """
                         MATCH (p:Page {id: $page_id})
                         MERGE (t:Tag {name: $tag})
-                        MERGE (p)-[:TAGGED]->(t)
+                        SET t:`태그`,
+                            t.kind_ko = '태그',
+                            t.display_name_ko = t.name
+                        MERGE (p)-[r:TAGGED]->(t)
+                        SET r.type_ko = '태그됨'
                         """,
                         page_id=page.id,
                         tag=tag,
@@ -77,9 +106,13 @@ class GraphStore:
                         """
                         MATCH (p:Page {id: $page_id})
                         MERGE (b:Block {id: $block_id})
-                        SET b.type = $type,
+                        SET b:`블록`,
+                            b.kind_ko = '블록',
+                            b.type = $type,
                             b.text = $text
-                        MERGE (p)-[:CONTAINS]->(b)
+                        SET b.display_name_ko = coalesce(left(b.text, 80), b.id)
+                        MERGE (p)-[r:CONTAINS]->(b)
+                        SET r.type_ko = '포함'
                         """,
                         page_id=page.id,
                         block_id=block.id,
@@ -95,11 +128,15 @@ class GraphStore:
                             """
                             MATCH (b:Block {id: $block_id})
                             MERGE (c:Chunk {id: $chunk_id})
-                            SET c.text = $text,
+                            SET c:`청크`,
+                                c.kind_ko = '청크',
+                                c.text = $text,
                                 c.page_id = $page_id,
                                 c.block_id = $block_id,
                                 c.embedding = $embedding
-                            MERGE (b)-[:HAS_CHUNK]->(c)
+                            SET c.display_name_ko = coalesce(left(c.text, 80), c.id)
+                            MERGE (b)-[r:HAS_CHUNK]->(c)
+                            SET r.type_ko = '청크_보유'
                             """,
                             block_id=block.id,
                             chunk_id=chunk_id,
@@ -108,13 +145,35 @@ class GraphStore:
                             embedding=embedding,
                         )
 
+    def _delete_page_contents(self, session, page_id: str) -> None:
+        session.run(
+            """
+            MATCH (p:Page {id: $page_id})
+            OPTIONAL MATCH (p)-[contains:CONTAINS]->(b:Block)
+            OPTIONAL MATCH (b)-[has_chunk:HAS_CHUNK]->(c:Chunk)
+            DELETE has_chunk, c, contains, b
+            """,
+            page_id=page_id,
+        )
+        session.run(
+            """
+            MATCH (p:Page {id: $page_id})
+            OPTIONAL MATCH (p)-[outgoing:LINKS_TO|TAGGED]->()
+            DELETE outgoing
+            """,
+            page_id=page_id,
+        )
+
     def _upsert_page(self, session, page: NotionPage) -> None:
         session.run(
             """
             MERGE (p:Page {id: $id})
-            SET p.title = $title,
+            SET p:`페이지`,
+                p.kind_ko = '페이지',
+                p.title = $title,
                 p.url = $url,
                 p.last_edited_time = $last_edited_time
+            SET p.display_name_ko = coalesce(p.title, p.id)
             """,
             id=page.id,
             title=page.title,
