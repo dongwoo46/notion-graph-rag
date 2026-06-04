@@ -4,5 +4,19 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
+# Node / frontend build artifacts
+node_modules/
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+
+# Local harness/runtime artifacts
+.playwright-mcp/
+*.log
+
 exports/
 TREE.md

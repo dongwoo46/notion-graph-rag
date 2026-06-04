@@ -2,3 +2,15 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
+.playwright-mcp/
+*.log
+
+node_modules/
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
